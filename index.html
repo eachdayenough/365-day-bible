@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Each Day Enough | 365 Bible Journey</title>
-    <!-- True Offline: Google Fonts Removed. Using system fonts -->
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="">
     <style>
         /* v5.0 Dynamic CSS Variables */
         :root {
@@ -124,6 +124,38 @@
         }
         .floating-settings:hover { transform: scale(1.1); border-color: var(--text-highlight); }
 
+        .floating-scroll-top {
+            position: fixed;
+            right: 18px;
+            bottom: 136px;
+            z-index: 2000;
+            background: var(--forest);
+            color: white;
+            border: none;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+            transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.25s ease;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .floating-scroll-top.show {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .floating-scroll-top:hover {
+            transform: translateY(0) scale(1.05);
+            background-color: rgba(30, 110, 30, 0.95);
+        }
+
         .container {
             width: 95%;
             max-width: 650px;
@@ -228,25 +260,88 @@
             content: "✓"; position: absolute; top: 8px; right: 10px; color: var(--text-highlight); font-weight: 900; font-size: 14px;
         }
 
+        .day-box.today-highlight {
+            border-color: #007bff;
+            box-shadow: 0 0 20px rgba(0, 123, 255, 0.6);
+        }
+        .day-box.today-highlight .day-num {
+            color: #007bff;
+        }
+
+        .today-read-label {
+            font-size: 9px; background: #007bff; color: white; 
+            padding: 8px 12px; border-radius: 4px; font-weight: 700; display: inline-flex; width: 100%; justify-content: center; margin-top: 10px
+        }
+
         .bulk-btn {
             font-size: 10px; margin-top: 10px; background: var(--sage);
             color: var(--text-highlight); border: none; padding: 6px 12px;
             border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%;
         }
         .bulk-btn:hover { background: var(--forest); color: var(--btn-text); }
-        .day-box.checked .bulk-btn { visibility: hidden; pointer-events: none; }
+        .day-box.checked .bulk-btn { display: none; }
+
+        .reset-to-btn {
+            font-size: 10px; margin-top: 10px; background: rgba(220, 53, 69, 0.14);
+            color: #c9302c; border: 1px solid rgba(220, 53, 69, 0.35); padding: 8px 12px;
+            border-radius: 10px; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%;
+        }
+        .reset-to-btn:hover { background: rgba(220, 53, 69, 0.24); }
+
+        .set-to-btn {
+            font-size: 10px; margin-top: 5px; background: var(--danger);
+            color: white; border: none; padding: 6px 12px;
+            border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%;
+        }
+        .set-to-btn:hover { background: #c9302c; }
 
         /* Modals (Standard & Settings) */
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.7); display: none; justify-content: center;
             align-items: center; z-index: 3000; backdrop-filter: blur(3px);
+            overflow-y: auto; padding: 20px;
         }
         .modal {
-            background: var(--bg-modal); padding: 30px; border-radius: 20px; width: 85%;
-            max-width: 400px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            position: relative;
+            background: var(--bg-modal); padding: 30px; border-radius: 20px;
+            width: min(100%, 620px); max-width: 620px; margin: 0 auto;
+            text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
             animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             transition: background-color 0.3s;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.2s;
+        }
+        .modal-close:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+        #settings-overlay {
+            justify-content: center; align-items: flex-start; padding-top: 20px;
+        }
+        #settings-overlay .modal {
+            border-radius: 24px; width: min(100%, 620px); max-width: 620px;
+            overflow-y: auto; max-height: calc(100vh - 40px);
+            margin: 0 auto;
+            box-sizing: border-box;
         }
         @keyframes modalPop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
         
@@ -268,6 +363,10 @@
             display: flex; justify-content: space-between; align-items: center;
             margin-bottom: 18px; color: var(--text-main); font-weight: 600; font-size: 15px;
             text-align: left;
+            gap: 12px;
+        }
+        .setting-row > span {
+            flex: 1; min-width: 120px;
         }
         .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
         .switch input { opacity: 0; width: 0; height: 0; }
@@ -281,6 +380,45 @@
         }
         input:checked + .slider { background-color: var(--text-highlight); }
         input:checked + .slider:before { transform: translateX(20px); }
+        .time-settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: flex-start;
+            margin-top: 15px;
+        }
+        .time-settings label {
+            font-size: 14px;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+        .time-settings input[type="time"] {
+            padding: 8px 10px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            background: var(--bg-card);
+            color: var(--text-main);
+            min-width: 140px;
+            flex: 0 0 auto;
+        }
+        .time-settings .m-btn.small {
+            padding: 8px 14px;
+            font-size: 12px;
+            min-width: 80px;
+            width: auto;
+            flex: 0 0 auto;
+        }
+        .reminder-feedback {
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            font-size: 12px;
+            color: var(--text-highlight);
+            width: 100%;
+            text-align: center;
+            margin-top: 4px;
+            display: block;
+        }
 
         /* Bottom Player Responsive Design */
         .bottom-player {
@@ -337,6 +475,7 @@
 
     <!-- Floating Settings Button (The Armory) -->
     <button class="floating-settings" onclick="openSettings()" title="Settings">⚙️</button>
+    <button id="scroll-top-btn" class="floating-scroll-top" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" title="Scroll to Top">↑</button>
 
     <div class="nav-bar">
         <button class="nav-btn active" id="nav-home" onclick="showSection('home')">Home</button>
@@ -364,6 +503,7 @@
     <!-- Settings Modal (The Armory) -->
     <div id="settings-overlay" class="modal-overlay">
         <div class="modal">
+            <button class="modal-close" onclick="closeSettings()" title="Close settings">✕</button>
             <h2 id="s-title" style="margin-bottom: 25px;">⚙️ The Armory</h2>
             <div class="setting-row">
                 <span id="s-theme">Night-Shed (Dark Mode)</span>
@@ -386,7 +526,60 @@
                     <span class="slider"></span>
                 </label>
             </div>
-            <button class="m-btn m-btn-confirm" style="margin-top:25px; width:100%" id="s-done" onclick="closeSettings()">Done</button>
+            <div class="setting-row">
+                <span id="s-notify">Enable Daily Reminders</span>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <label class="switch">
+                        <input type="checkbox" id="toggleNotifications">
+                        <span class="slider"></span>
+                    </label>
+                    <button style="background: none; border: none; cursor: pointer; font-size: 18px; padding: 0; color: var(--text-highlight);" title="How reminders work" onclick="document.getElementById('reminder-info-modal').style.display = 'flex';">ℹ️</button>
+                </div>
+            </div>
+            <div id="reminderTimeSettings" class="time-settings" style="display: none;">
+                <label for="reminderTime">Reminder Time:</label>
+                <input type="time" id="reminderTime" value="08:30">
+                <button class="m-btn m-btn-confirm small" onclick="saveReminderTime()">Set</button>
+                <span id="reminderSavedMessage" class="reminder-feedback">Saved</span>
+            </div>
+            <div class="setting-row">
+                <span id="s-today-highlight">Today's Read EDE</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggleTodayHighlight" onchange="updateSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-row">
+                <span id="s-scroll-top">Show Scroll Button</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggleScrollTop" onchange="updateSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-row">
+                <span id="s-mark-till-here">Enable Mark Till Here</span>
+                <label class="switch">
+                    <input type="checkbox" id="toggleMarkTillHere" onchange="updateSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <button class="m-btn m-btn-confirm" style="margin-top:15px; width:100%" id="s-done" onclick="closeSettings()">Done</button>
+        </div>
+    </div>
+
+    <!-- Reminder Info Modal -->
+    <div id="reminder-info-modal" class="modal-overlay">
+        <div class="modal">
+            <h2 style="color: #007bff; margin-bottom: 15px;">🔔 How Reminders Work</h2>
+            <div style="text-align: left; font-size: 13px; line-height: 1.6; color: var(--text-main);">
+                <p><b>✓ Fully Offline:</b> No internet needed. Reminders work completely on your device.</p>
+                <p><b>✓ How It Works:</b> The app checks your device clock every 30 seconds.</p>
+                <p><b>✓ When Time Matches:</b> At your set reminder time, a notification pops up on your phone/laptop.</p>
+                <p><b>✓ Permission Required:</b> Your browser will ask for notification permission (you can always enable it later in browser settings).</p>
+                <p><b>✓ One Per Day:</b> You'll only get one reminder per day at your chosen time.</p>
+                <p style="margin-top: 15px; color: var(--text-muted);"><i>⚠️ <b>Important:</b> Reminders only work when this app tab is open. The browser doesn't allow notifications from closed tabs for security. Keep this tab open (you can minimize the window) to receive daily reminders.</i></p>
+            </div>
+            <button class="m-btn m-btn-confirm" style="margin-top: 20px; width: 100%;" onclick="document.getElementById('reminder-info-modal').style.display = 'none';">Got It!</button>
         </div>
     </div>
 
@@ -459,7 +652,7 @@
 
     <script>
         // COMPREHENSIVE BIBLE SCHEDULE DATA
-    const masterSchedule = {
+        const masterSchedule = {
             1: ["Genesis 1-3", "उत्पत्ति 1-3", "ஆதியாகமம் 1-3"],
             2: ["Genesis 4-7", "उत्पत्ति 4-7", "ஆதியாகமம் 4-7"],
             3: ["Genesis 8-11", "उत्पत्ति 8-11", "ஆதியாகமம் 8-11"],
@@ -506,14 +699,14 @@
             44: ["Leviticus 1-4", "लैव्यव्यवस्था 1-4", "லேவியராகமம் 1-4"],
             45: ["Leviticus 5-7", "लैव्यव्यवस्था 5-7", "லேவியராகமம் 5-7"],
             46: ["Leviticus 8-10", "लैव्यव्यवस्था 8-10", "லேவியராகமம் 8-10"],
-            47: ["Leviticus 11-13", "लैव्यव्यवस्था 11-13", "லேவியராகமம் 11-13"],
-            48: ["Leviticus 14-15", "लैव्यव्यवस्था 14-15", "லேவியராகமம் 14-15"],
-            49: ["Leviticus 16-18", "लैव्यव्यवस्था 16-18", "லேவியராகமம் 16-18"],
-            50: ["Leviticus 19-21", "लैव्यव्यवस्था 19-21", "லேவியராகமம் 19-21"],
-            51: ["Leviticus 22-23", "लैव्यव्यवस्था 22-23", "லேவியராகமம் 22-23"],
-            52: ["Leviticus 24-25", "लैव्यव्यवस्था 24-25", "லேவியராகமம் 24-25"],
-            53: ["Leviticus 26-27", "लैव्यव्यवस्था 26-27", "லேவியராகமம் 26-27"],
-            54: ["Numbers 1-2", "गिनती 1-2", "எண்ணாகமம் 1-2"],
+            47: ["Leviticus 11-13", "लैव्यव्यवस्था 11-13", "లేవియराకమం 11-13"],
+            48: ["Leviticus 14-15", "लैव्यव्यवस्था 14-15", "లేవియరాకమం 14-15"],
+            49: ["Leviticus 16-18", "लैव्यव्यवस्था 16-18", "លេវីយក 16-18"],
+            50: ["Leviticus 19-21", "लैव्यव्यवस्था 19-21", "లేవియరాకమం 19-21"],
+            51: ["Leviticus 22-23", "लैव्यव्यवस्था 22-23", "లేవియరాకమం 22-23"],
+            52: ["Leviticus 24-25", "लैव्यव्यवस्था 24-25", "లేవియరాకమం 24-25"],
+            53: ["Leviticus 26-27", "लैव्यव्यवस्था 26-27", "లేవియరాకమం 26-27"],
+            54: ["Numbers 1-2", "गिनती 1-2", "எண்ணாகमம் 1-2"],
             55: ["Numbers 3-4", "गिनती 3-4", "எண்ணாகமம் 3-4"],
             56: ["Numbers 5-6", "गिनती 5-6", "எண்ணாகமம் 5-6"],
             57: ["Numbers 7", "गिनती 7", "எண்ணாகமம் 7"],
@@ -746,7 +939,7 @@
             284: ["Matthew 9; Luke 7", "मत्ती 9; लूका 7", "மத்தேயு 9; லூக்கா 7"],
             285: ["Matthew 11", "मत्ती 11", "மத்தேயு 11"],
             286: ["Luke 11", "लूका 11", "லூக்கா 11"],
-            287: ["Matthew 13; Luke 8", "मत्ती 13; लूका 8", "மத்தேயு 13; லூக்கா 8"],
+            287: ["Matthew 13; Luke 8", "मत्ती 13; लूका 8", "மத்தேயु 13; லூக்கா 8"],
             288: ["Mark 4-5", "मरकुस 4-5", "மாற்கு 4-5"],
             289: ["Matthew 10", "मत्ती 10", "மத்தேயு 10"],
             290: ["Matthew 14; Mark 6; Luke 9", "मत्ती 14; मरकुस 6; लूका 9", "மத்தேயு 14; மாற்கு 6; லூக்கா 9"],
@@ -760,25 +953,25 @@
             298: ["Luke 10", "लूका 10", "லூக்கா 10"],
             299: ["Luke 12-13", "लूका 12-13", "லூக்கா 12-13"],
             300: ["Luke 14-15", "लूका 14-15", "லூக்கா 14-15"],
-            301: ["Luke 16-17", "लूका 16-17", "லூக்கா 16-17"],
+            301: ["Luke 16-17", "लूका 16-17", "లూక్క 16-17"],
             302: ["John 11", "यूहन्ना 11", "யோவான் 11"],
-            303: ["Luke 18", "लूका 18", "லூக்கா 18"],
+            303: ["Luke 18", "लूका 18", "லూக்கா 18"],
             304: ["Matthew 19; Mark 10", "मत्ती 19; मरकुस 10", "மத்தேயு 19; மாற்கு 10"],
             305: ["Matthew 20-21", "मत्ती 20-21", "மத்தேயு 20-21"],
             306: ["Luke 19", "लूका 19", "லூக்கா 19"],
             307: ["Mark 11; John 12", "मरकुस 11; यूहन्ना 12", "மாற்கு 11; யோவான் 12"],
-            308: ["Matthew 22; Mark 12", "मत्ती 22; मरकुस 12", "மத்தேயு 22; மாற்கு 12"],
+            308: ["Matthew 22; Mark 12", "मत्ती 22; मरकुस 12", "மத்தேயु 22; மாற்கு 12"],
             309: ["Matthew 23; Luke 20-21", "मत्ती 23; लूका 20-21", "மத்தேயு 23; லூக்கா 20-21"],
             310: ["Mark 13", "मरकुस 13", "மாற்கு 13"],
             311: ["Matthew 24", "मत्ती 24", "மத்தேயு 24"],
             312: ["Matthew 25", "मत्ती 25", "மத்தேயு 25"],
-            313: ["Matthew 26; Mark 14", "मत्ती 26; मरकुस 14", "மத்தேயு 26; மாற்கு 14"],
-            314: ["Luke 22; John 13", "लूका 22; यूहन्ना 13", "லூக்கா 22; யோவான் 13"],
+            313: ["Matthew 26; Mark 14", "मत्ती 26; मरकुस 14", "மத்தேயु 26; மாற்கு 14"],
+            314: ["Luke 22; John 13", "लूका 22; यूहन्ना 13", "லూக்கா 22; யோவான் 13"],
             315: ["John 14-17", "यूहन्ना 14-17", "யோவான் 14-17"],
-            316: ["Matthew 27; Mark 15", "मत्ती 27; मरकुस 15", "மத்தேயு 27; மாற்கு 15"],
+            316: ["Matthew 27; Mark 15", "मत्ती 27; मरकुस 15", "மத்தேயु 27; மாற்கு 15"],
             317: ["Luke 23; John 18-19", "लूका 23; यूहन्ना 18-19", "லூக்கா 23; யோவான் 18-19"],
-            318: ["Matthew 28; Mark 16", "मत्ती 28; मरकुस 16", "மத்தேயு 28; மாற்கு 16"],
-            319: ["Luke 24; John 20-21", "लूका 24; यूहन्ना 20-21", "லூக்கா 24; யோவான் 20-21"],
+            318: ["Matthew 28; Mark 16", "मत्ती 28; मरकुस 16", "மத்தேயु 28; மாற்கு 16"],
+            319: ["Luke 24; John 20-21", "लूका 24; यूहन्ना 20-21", "லూக்கா 24; யோவான் 20-21"],
             320: ["Acts 1-3", "प्रेरितों के काम 1-3", "அப்போஸ்தலருடைய நடபடிகள் 1-3"],
             321: ["Acts 4-6", "प्रेरितों के काम 4-6", "அப்போஸ்தலருடைய நடபடிகள் 4-6"],
             322: ["Acts 7-8", "प्रेरितों के काम 7-8", "அப்போஸ்தலருடைய நடபடிகள் 7-8"],
@@ -788,7 +981,7 @@
             326: ["James 1-5", "याकूब 1-5", "யாக்கோபு 1-5"],
             327: ["Acts 15-16", "प्रेरितों के काम 15-16", "அப்போஸ்தலருடைய நடபடிகள் 15-16"],
             328: ["Galatians 1-3", "गलातियों 1-3", "கலாத்தியர் 1-3"],
-            329: ["Galatians 4-6", "गलातियों 4-6", "கலாத்தியர் 4-6"],
+            329: ["Galatians 4-6", "गलातियों 4-6", "கலாத்தியर் 4-6"],
             330: ["Acts 17", "प्रेरितों के काम 17", "அப்போஸ்தலருடைய நடபடிகள் 17"],
             331: ["1 Thessalonians 1-5; 2 Thessalonians 1-3", "1 थिस्सलुनीकियों 1-5; 2 थिस्सलुनीकियों 1-3", "1 தெசலோனிக்கேயர் 1-5; 2 தெசலோனிக்கேயர் 1-3"],
             332: ["Acts 18-19", "प्रेरितों के काम 18-19", "அப்போஸ்தலருடைய நடபடிகள் 18-19"],
@@ -804,7 +997,7 @@
             342: ["Romans 4-7", "रोमियों 4-7", "ரோமர் 4-7"],
             343: ["Romans 8-10", "रोमियों 8-10", "ரோமர் 8-10"],
             344: ["Romans 11-13", "रोमियों 11-13", "ரோமர் 11-13"],
-            345: ["Romans 14-16", "रोमियों 14-16", "ரோமர் 14-16"],
+            345: ["Romans 14-16", "रोमियों 14-16", "ரோமर் 14-16"],
             346: ["Acts 20-23", "प्रेरितों के काम 20-23", "அப்போஸ்தலருடைய நடபடிகள் 20-23"],
             347: ["Acts 24-26", "प्रेरितों के काम 24-26", "அப்போஸ்தலருடைய நடபடிகள் 24-26"],
             348: ["Acts 27-28", "प्रेरितों के काम 27-28", "அப்போஸ்தலருடைய நடபடிகள் 27-28"],
@@ -816,7 +1009,7 @@
             354: ["1 Peter 1-5", "1 पतरस 1-5", "1 பேதுரு 1-5"],
             355: ["Hebrews 1-6", "इब्रानियों 1-6", "எபிரேயர் 1-6"],
             356: ["Hebrews 7-10", "इब्रानियों 7-10", "எபிரேயர் 7-10"],
-            357: ["Hebrews 11-13", "इब्रानियों 11-13", "எபிரேயர் 11-13"],
+            357: ["Hebrews 11-13", "इब्रानियों 11-13", "எபிரேயர् 11-13"],
             358: ["2 Timothy 1-4", "2 तीमुथियुस 1-4", "2 தீமோத்தேயு 1-4"],
             359: ["2 Peter 1-3; Jude 1", "2 पतरस 1-3; यहूदा 1", "2 பேதுரு 1-3; யூதா 1"],
             360: ["1 John 1-5", "1 यूहन्ना 1-5", "1 யோவான் 1-5"],
@@ -826,7 +1019,7 @@
             364:["Revelation 12-18", "प्रकाशितवाक्य 12-18", "வெளிப்படுத்தின விசேஷம் 12-18"],
             365: ["Revelation 19-22", "प्रकाशितवाक्य 19-22", "வெளிப்படுத்தின விசேஷம் 19-22"]
         };
-        
+
         function getReading(day, langIdx) {
             if (masterSchedule[day]) return masterSchedule[day][langIdx];
             return langIdx === 0 ? "Bible Portions" : (langIdx === 1 ? "बाइबल योजना" : "வேத வாசிப்பு");
@@ -835,41 +1028,65 @@
         const planData = {
             en: {
                 prayers: ["Lord, sit with me today.", "Quiet my anxious thoughts.", "Open my eyes to see Your truth.", "Give me wisdom to understand.", "Soften my heart to be changed.", "Show me how to live this today.", "Remind me Your grace is enough. Amen."],
-                labels: { title: "Each Day Enough", sub: "365-Day Bible Reading Plan", pTitle: "7 Prayers Before Reading", warn: "🔒 Progress saved locally.", day: "Day", unit: "Days", bulk: "Mark Previous", bulkInstr: "Tap a day to check it. Use <b>'Mark Previous'</b> to catch up quickly.", modalHead: "Mark Previous Days?", modalText: "This will mark Day 1 to Day {n} as completed. Continue?", confirm: "Yes, Mark Completed", dl: "📥 English PDF Plan", reset: "Reset Progress", resetHead: "Reset All Progress?", resetText: "This will clear all checked days and restart the plan. This cannot be undone. Continue?", resetConfirm: "Yes, Reset Everything", playerToday: "Today", playerUpNext: "Up Next", playerMark: "Mark Read", offlineDl: "💾 Download App (Offline Use)", sTitle: "⚙️ The Armory", sTheme: "Night-Shed (Dark Mode)", sNav: "Show Top Nav Bar", sPlayer: "Show Bottom Player", sDone: "Done" },
+                labels: { title: "Each Day Enough", sub: "365-Day Bible Reading Plan", pTitle: "7 Prayers Before Reading", warn: "🔒 Progress saved locally.", day: "Day", unit: "Days", bulk: "Mark Previous", markTillHere: "Mark Till Here", bulkInstr: "Tap a day to check it. Use <b>'Mark Previous'</b> to catch up quickly.", modalHead: "Mark Previous Days?", modalText: "This will mark Day 1 to Day {n} as completed. Continue?", modalHeadResetAfter: "Uncheck Later Days?", modalTextResetAfter: "Keep Day {n} checked and uncheck all later days. Continue?", confirm: "Yes, Mark Completed", confirmReset: "Yes, Reset Later Days", dl: "📥 English PDF Plan", reset: "Reset Progress", resetHead: "Reset All Progress?", resetText: "This will clear all checked days and restart the plan. This cannot be undone. Continue?", resetConfirm: "Yes, Reset Everything", playerToday: "Today", playerUpNext: "Up Next", playerMark: "Mark Read", offlineDl: "💾 Download App (Offline Use)", sTitle: "⚙️ The Armory", sTheme: "Night-Shed (Dark Mode)", sNav: "Show Top Nav Bar", sPlayer: "Show Bottom Player", sNotify: "Enable Daily Reminders", sTodayHighlight: "Today's Read EDE", sScrollTop: "Show Scroll Button", sMarkTillHere: "Enable Mark Till Here", sDone: "Done" },
                 idx: 0
             },
             hi: {
                 prayers: ["हे प्रभु, जब मैं आज तेरा वचन खोलूँ, तो मेरे संग ठहर।", "कल की चिंताओं को शांत कर, ताकि मैं अभी तेरी आवाज़ सुन सकूँ।", "मेरी आंखें खोल दे, कि मैं तेरी व्यवस्था की अद्भुत बातें देख सकूँ।", "मुझे बुद्धि दे ताकि मैं इन प्राचीन वचनों को समझ सकूँ।", "मेरे हृदय को कोमल कर ताकि मैं केवल जानूँ नहीं, बल्कि बदल जाऊँ।", "मुझे दिखा कि आज इस सत्य को अपने जीवन में कैसे उतारूँ।", "मुझे याद दिला कि तेरा अनुग्रह और यह वचन आज मेरे लिए काफी है। आमीन।"],
-                labels: { title: "हर दिन पर्याप्त", sub: "365-दिन की बाइबल योजना", pTitle: "पढ़ने से पहले 7 प्रार्थनाएं", warn: "🔒 प्रगति इसी डिवाइस पर है।", day: "दिन", unit: "दिन", bulk: "पिछला चुनें", bulkInstr: "एक दिन चुनें. जल्दी पकड़ने के लिए <b>'पिछला चुनें'</b> का उपयोग करें।", modalHead: "पिछले दिन चुनें?", modalText: "यह दिन 1 से दिन {n} तक को पूर्ण चिह्नित करेगा। जारी रखें?", confirm: "हाँ, पूर्ण करें", dl: "📥 हिंदी बाइबल योजना", reset: "प्रगति रीसेट करें", resetHead: "सभी प्रगति रीसेट करें?", resetText: "यह सभी चुने गए दिनों को साफ़ कर देगा और योजना को फिर से शुरू कर देगा। इसे पूर्ववत नहीं किया जा सकता। जारी रखें?", resetConfirm: "हाँ, सब कुछ रीसेट करें", playerToday: "आज का पाठ", playerUpNext: "अगला", playerMark: "पूर्ण करें", offlineDl: "💾 ऐप डाउनलोड करें (ऑफ़लाइन)", sTitle: "⚙️ सेटिंग्स", sTheme: "डार्क मोड", sNav: "शीर्ष नेविगेशन दिखाएं", sPlayer: "बॉटम प्लेयर दिखाएं", sDone: "पूर्ण" },
+                labels: { title: "हर दिन पर्याप्त", sub: "365-दिन की बाइबल योजना", pTitle: "पढ़ने से पहले 7 प्रार्थनाएं", warn: "🔒 प्रगति इसी डिवाइस पर है।", day: "दिन", unit: "दिन", bulk: "पिछला चुनें", markTillHere: "इसी तक चिह्नित करें", bulkInstr: "एक दिन चुनें. जल्दी पकड़ने के लिए <b>'पिछला चुनें'</b> का उपयोग करें।", modalHead: "पिछले दिन चुनें?", modalText: "यह दिन 1 से दिन {n} तक को पूर्ण चिह्नित करेगा। जारी रखें?", modalHeadResetAfter: "बाद के दिनों को अनचेक करें?", modalTextResetAfter: "दिन {n} को चेक रखें और बाद के सभी दिनों को अनचेक करें। जारी रखें?", confirm: "हाँ, पूर्ण करें", confirmReset: "हाँ, बाद के दिन रीसेट करें", dl: "📥 हिंदी बाइबल योजना", reset: "प्रगति रीसेट करें", resetHead: "सभी प्रगति रीसेट करें?", resetText: "यह सभी चुने गए दिनों को साफ़ कर देगा और योजना को फिर से शुरू कर देगा। इसे पूर्ववत नहीं किया जा सकता। जारी रखें?", resetConfirm: "हाँ, सब कुछ रीसेट करें", playerToday: "आज का पाठ", playerUpNext: "अगला", playerMark: "पूर्ण करें", offlineDl: "💾 ऐप डाउनलोड करें (ऑफ़लाइन)", sTitle: "⚙️ सेटिंग्स", sTheme: "डार्क मोड", sNav: "शीर्ष नेविगेशन दिखाएं", sPlayer: "बॉटम प्लेयर दिखाएं", sNotify: "दैनिक अनुस्मारक सक्षम करें", sTodayHighlight: "आज का पढ़ना EDE", sScrollTop: "स्क्रॉल बटन दिखाएं", sMarkTillHere: "यहां तक चिह्नित करें (सक्षम करें)", sDone: "पूर्ण" },
                 idx: 1
             },
             ta: {
                 prayers: ["ஆண்டவரே, இன்று நான் உம்முடைய வார்த்தையைத் திறக்கும்போது, என்னோடு இருப்பீராக.", "நாளைக்குரிய கவலைகளை என் மனதிலிருந்து நீக்கிப்போடும், அப்போதுதான் நான் உமது சத்தத்தை இப்பொழுது கேட்கமுடியும்.", "உமது வேதத்திலுள்ள அதிசயங்களை நான் பார்க்கும்படிக்கு, என் கண்களைத் திறந்தருளும்.", "இந்தப் பூர்வகால வார்த்தைகளைப் புரிந்துகொள்ள எனக்கு ஞானத்தைத் தாரும்.", "என் வாழ்க்கை மாறும்படி என் இருதயத்தை மென்மையாக்கும்.", "இந்த சத்தியத்தின்படி இன்று நான் எப்படி வாழவேண்டும் என்பதை எனக்குக் காண்பியும்.", "உமது கிருபையும், இந்த வார்த்தையும் இன்று எனக்குப் போதும். ஆமென்."],
-                labels: { title: "ஒவ்வொரு நாளும் போதும்", sub: "365-நாட்கள் வேத திட்டம்", pTitle: "வாசிப்பதற்கு முன் 7 ஜெபங்கள்", warn: "🔒 முன்னேற்றம் சேமிக்கப்படுகிறது.", day: "நாள்", unit: "நாட்கள்", bulk: "முந்தையது", bulkInstr: "ஒரு நாளைத் தேர்ந்தெடுக்கவும். வேகமாகத் தொடர <b>'முந்தையது'</b> பயன்படுத்தவும்.", modalHead: "முந்தைய நாட்களைத் தேர்ந்தெடுக்கவா?", modalText: "இது நாள் 1 முதல் {n} வரை முடிந்ததாகக் குறிக்கும். தொடரவா?", confirm: "ஆம், முடிந்தது", dl: "📥 தமிழ் வேத திட்டம்", reset: "முன்னேற்றத்தை மீட்டமை", resetHead: "அனைத்தையும் மீட்டமைக்கவா?", resetText: "இது அனைத்து நாட்களையும் அழித்து திட்டத்தை மீண்டும் தொடங்கும். இதை மாற்ற முடியாது. தொடரவா?", resetConfirm: "ஆம், மீட்டமைக்கவும்", playerToday: "இன்றைய வாசிப்பு", playerUpNext: "அடுத்து", playerMark: "முடிந்தது", offlineDl: "💾 ஆப் பதிவிறக்கு (ஆஃப்லைன்)", sTitle: "⚙️ அமைப்புகள்", sTheme: "இருண்ட பயன்முறை", sNav: "மேல் மெனுவைக் காட்டு", sPlayer: "கீழ் பிளேயரைக் காட்டு", sDone: "முடிந்தது" },
+                labels: { title: "ஒவ்வொரு நாளும் போதும்", sub: "365-நாட்கள் வேத திட்டம்", pTitle: "வாசிப்பதற்கு முன் 7 ஜெபங்கள்", warn: "🔒 முன்னேற்றம் சேமிக்கப்படுகிறது.", day: "நாள்", unit: "நாட்கள்", bulk: "முந்தையது", markTillHere: "இங்கு வரை முத்திரையிடவும்", bulkInstr: "ஒரு நாளைத் தேர்ந்தெடுக்கவும். வேகமாகத் தொடர <b>'முந்தையது'</b> பயன்படுத்தவும்.", modalHead: "முந்தைய நாட்களைத் தேர்ந்தெடுக்கவா?", modalText: "இது நாள் 1 முதல் {n} வரை முடிந்ததாகக் குறிக்கும். தொடரவா?", modalHeadResetAfter: "பின்னர் நாட்களை சோய்க்கவா?", modalTextResetAfter: "நாள் {n} ஐ குறியிட்டு அதற்குப் பின் உள்ள அனைத்து நாட்களையும் சோய்க்கவும். தொடரவா?", confirm: "ஆம், முடிந்தது", confirmReset: "ஆம், பின்னர் நாட்களை ரீசெட் செய்", dl: "📥 தமிழ் வேத திட்டம்", reset: "முன்னேற்றத்தை மீட்டமை", resetHead: "அனைத்தையும் மீட்டமைக்கவா?", resetText: "இது அனைத்து நாட்களையும் அழித்து திட்டத்தை மீண்டும் தொடங்கும். இதை மாற்ற முடியாது. தொடரவா?", resetConfirm: "ஆம், மீட்டமைக்கவும்", playerToday: "இன்றைய வாசிப்பு", playerUpNext: "அடுத்து", playerMark: "முடிந்தது", offlineDl: "💾 ஆப் பதிவிறக்கு (ஆஃப்லைன்)", sTitle: "⚙️ அமைப்புகள்", sTheme: "இருண்ட பயன்முறை", sNav: "மேல்தோன்றுகையை காட்டு", sPlayer: "கீழ் பிளேயரை காட்டு", sNotify: "தினசரி நினைவூட்டல்களைக் கண்காணி", sTodayHighlight: "இன்றைய வாசிப்பை முன்னிலைப்படுத்து", sScrollTop: "ஸ்க்ரோல் பட்டன் காட்டு", sMarkTillHere: "மார்க் டில் ஹியர் செயல்படுத்து", sDone: "முடிந்தது" },
                 idx: 2
             }
         };
 
         let currentLang = 'en';
         let pendingAction = null; 
-        
         let missedDaysList = [];
         let playerNextDayToRead = null;
+        let reminderIntervalId = null;
 
-        // Settings (The Armory) Default Config
         let appConfig = {
             theme: 'light',
             showNav: true,
-            showPlayer: true
+            showPlayer: true,
+            notifications: false,
+            todayHighlight: true,
+            showScrollTopButton: true,
+            showMarkTillHere: true
         };
 
-        // --- Core Application Logic ---
+        function requestNotificationPermission() {
+            return new Promise((resolve) => {
+                if (!('Notification' in window)) {
+                    resolve('not-supported');
+                    return;
+                }
+
+                if (Notification.permission === 'granted') {
+                    resolve('granted');
+                    return;
+                }
+
+                if (Notification.permission === 'denied') {
+                    resolve('denied');
+                    return;
+                }
+
+                Notification.requestPermission().then(permission => {
+                    resolve(permission);
+                }).catch(() => {
+                    resolve('denied');
+                });
+            });
+        }
 
         function initApp() {
-            // Load persistent Language
             currentLang = localStorage.getItem('ede_lang_v3') || 'en';
             
-            // Load persistent Settings (The Armory)
             const savedConfig = localStorage.getItem('ede_config_v5');
             if (savedConfig) {
                 appConfig = JSON.parse(savedConfig);
@@ -877,20 +1094,54 @@
             
             applyConfig();
             setLang(currentLang);
+            updateScrollTopButtonVisibility();
+            window.addEventListener('scroll', updateScrollTopButtonVisibility);
         }
 
         function applyConfig() {
-            // Theme Toggle
+            // --- NEW: Sync logo with App Dark Mode Toggle ---
+            const lightLogo = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23F9F7F2'/%3E%3Cg stroke='%23f5a623' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='50' y1='30' x2='50' y2='15'/%3E%3Cline x1='35' y1='35' x2='25' y2='22'/%3E%3Cline x1='65' y1='35' x2='75' y2='22'/%3E%3Cline x1='25' y1='48' x2='12' y2='42'/%3E%3Cline x1='75' y1='48' x2='88' y2='42'/%3E%3C/g%3E%3Cpath d='M 30 55 A 20 20 0 0 1 70 55 Z' fill='%23f5a623'/%3E%3Crect x='20' y='57' width='60' height='3' rx='1.5' fill='%2345b6ad'/%3E%3Crect x='25' y='62' width='50' height='2' rx='1' fill='%2345b6ad'/%3E%3Cpath d='M 15 70 Q 32 60 50 68 Q 68 60 85 70 L 85 82 Q 68 72 50 80 Q 32 72 15 82 Z' fill='%23fdfbf7'/%3E%3Cpath d='M 15 82 Q 32 72 50 80 Q 68 72 85 82 L 85 85 Q 68 75 50 83 Q 32 75 15 85 Z' fill='%235c3a21'/%3E%3Cline x1='50' y1='68' x2='50' y2='80' stroke='%23d1d5db' stroke-width='1'/%3E%3Cpath d='M 38 66 C 38 58, 62 58, 62 66 C 62 70, 38 70, 38 66 Z' fill='%23c07c40'/%3E%3Cpath d='M 43 61 Q 47 59 51 63' fill='none' stroke='%23fdfbf7' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M 49 61 Q 53 59 57 63' fill='none' stroke='%23fdfbf7' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E";
+            
+            const darkLogo = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231b263b'/%3E%3Cg stroke='%23f5a623' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='50' y1='30' x2='50' y2='15'/%3E%3Cline x1='35' y1='35' x2='25' y2='22'/%3E%3Cline x1='65' y1='35' x2='75' y2='22'/%3E%3Cline x1='25' y1='48' x2='12' y2='42'/%3E%3Cline x1='75' y1='48' x2='88' y2='42'/%3E%3C/g%3E%3Cpath d='M 30 55 A 20 20 0 0 1 70 55 Z' fill='%23f5a623'/%3E%3Crect x='20' y='57' width='60' height='3' rx='1.5' fill='%2345b6ad'/%3E%3Crect x='25' y='62' width='50' height='2' rx='1' fill='%2345b6ad'/%3E%3Cpath d='M 15 70 Q 32 60 50 68 Q 68 60 85 70 L 85 82 Q 68 72 50 80 Q 32 72 15 82 Z' fill='%23fdfbf7'/%3E%3Cpath d='M 15 82 Q 32 72 50 80 Q 68 72 85 82 L 85 85 Q 68 75 50 83 Q 32 75 15 85 Z' fill='%235c3a21'/%3E%3Cline x1='50' y1='68' x2='50' y2='80' stroke='%23d1d5db' stroke-width='1'/%3E%3Cpath d='M 38 66 C 38 58, 62 58, 62 66 C 62 70, 38 70, 38 66 Z' fill='%23c07c40'/%3E%3Cpath d='M 43 61 Q 47 59 51 63' fill='none' stroke='%23fdfbf7' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M 49 61 Q 53 59 57 63' fill='none' stroke='%23fdfbf7' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E";
+
+            const favicon = document.getElementById('app-favicon');
+            if (favicon) {
+                favicon.href = appConfig.theme === 'dark' ? darkLogo : lightLogo;
+            }
+            // ----------------------------------------------------
+
+            appConfig.todayHighlight = appConfig.todayHighlight !== undefined ? appConfig.todayHighlight : true;
+            appConfig.showScrollTopButton = appConfig.showScrollTopButton !== undefined ? appConfig.showScrollTopButton : true;
+            appConfig.showMarkTillHere = appConfig.showMarkTillHere !== undefined ? appConfig.showMarkTillHere : true;
+
             document.documentElement.setAttribute('data-theme', appConfig.theme);
             document.getElementById('toggle-theme').checked = (appConfig.theme === 'dark');
 
-            // Immersive Mode Toggles
             document.body.classList.toggle('hide-nav', !appConfig.showNav);
             document.getElementById('toggle-nav').checked = appConfig.showNav;
 
             document.body.classList.toggle('hide-player', !appConfig.showPlayer);
             document.getElementById('toggle-player').checked = appConfig.showPlayer;
 
+            document.getElementById('toggleNotifications').checked = appConfig.notifications;
+            if (appConfig.notifications) {
+                document.getElementById('reminderTimeSettings').style.display = 'flex';
+                const savedTime = localStorage.getItem('ede_reminder_time');
+                if (savedTime) {
+                    document.getElementById('reminderTime').value = savedTime;
+                }
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    startReminderEngine();
+                }
+            } else {
+                document.getElementById('reminderTimeSettings').style.display = 'none';
+                stopReminderEngine();
+            }
+
+            document.getElementById('toggleTodayHighlight').checked = appConfig.todayHighlight;
+            document.getElementById('toggleScrollTop').checked = appConfig.showScrollTopButton;
+            document.getElementById('toggleMarkTillHere').checked = appConfig.showMarkTillHere;
+            updateScrollTopButtonVisibility();
             updateBottomPlayerUI();
         }
 
@@ -898,13 +1149,109 @@
             appConfig.theme = document.getElementById('toggle-theme').checked ? 'dark' : 'light';
             appConfig.showNav = document.getElementById('toggle-nav').checked;
             appConfig.showPlayer = document.getElementById('toggle-player').checked;
+            appConfig.todayHighlight = document.getElementById('toggleTodayHighlight').checked;
+            appConfig.showScrollTopButton = document.getElementById('toggleScrollTop').checked;
+            appConfig.showMarkTillHere = document.getElementById('toggleMarkTillHere').checked;
             
             localStorage.setItem('ede_config_v5', JSON.stringify(appConfig));
             applyConfig();
+            renderGrid();
         }
 
-        function openSettings() { document.getElementById('settings-overlay').style.display = 'flex'; }
-        function closeSettings() { document.getElementById('settings-overlay').style.display = 'none'; }
+        function saveReminderTime() {
+            const reminderTime = document.getElementById('reminderTime').value;
+            localStorage.setItem('ede_reminder_time', reminderTime);
+            showReminderSavedMessage();
+        }
+
+        function showReminderSavedMessage() {
+            const msg = document.getElementById('reminderSavedMessage');
+            if (msg) {
+                msg.style.opacity = '1';
+                setTimeout(() => { msg.style.opacity = '0'; }, 2000);
+            }
+        }
+
+        async function handleNotificationToggle() {
+            const toggle = document.getElementById('toggleNotifications');
+            
+            if (toggle.checked) {
+                // 1. Show Native Yes/No Pop-up
+                const userAgreed = confirm("🔔 Enable Daily Reminders?\n\n✓ 100% Offline (No internet needed)\n✓ Keep this app tab open for reminders to work.\n\nClick OK, then choose 'Allow' on the next prompt.");
+                
+                if (!userAgreed) {
+                    toggle.checked = false;
+                    return; // Stop here if they click Cancel (No)
+                }
+
+                // 2. Show Native Allow/Block Permissions
+                const permission = await requestNotificationPermission();
+
+                if (permission === 'granted') {
+                    document.getElementById('reminderTimeSettings').style.display = 'flex';
+                    appConfig.notifications = true;
+                    startReminderEngine();
+                } else {
+                    toggle.checked = false;
+                    document.getElementById('reminderTimeSettings').style.display = 'none';
+                    appConfig.notifications = false;
+                    if (permission !== 'not-supported') {
+                        alert("Notifications Blocked. Enable them in your browser settings to use reminders.");
+                    }
+                }
+            } else {
+                document.getElementById('reminderTimeSettings').style.display = 'none';
+                appConfig.notifications = false;
+                stopReminderEngine();
+            }
+
+            localStorage.setItem('ede_config_v5', JSON.stringify(appConfig));
+        }
+
+        document.getElementById('toggleNotifications').addEventListener('change', handleNotificationToggle);
+
+        function startReminderEngine() {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            if (reminderIntervalId) return;
+
+            reminderIntervalId = setInterval(() => {
+                const setTime = document.getElementById('reminderTime').value;
+                const now = new Date();
+                const currentTime = now.getHours().toString().padStart(2, '0') + ":" + 
+                                    now.getMinutes().toString().padStart(2, '0');
+
+                if (currentTime === setTime && localStorage.getItem('last_notified') !== currentTime) {
+                    new Notification("Each Day Enough", {
+                        body: "Time for today's read! 'Do not worry about tomorrow...'" ,
+                        icon: "/favicon.ico"
+                    });
+                    localStorage.setItem('last_notified', currentTime);
+                }
+            }, 30000);
+        }
+
+        function stopReminderEngine() {
+            if (reminderIntervalId) {
+                clearInterval(reminderIntervalId);
+                reminderIntervalId = null;
+            }
+        }
+
+        function updateScrollTopButtonVisibility() {
+            const btn = document.getElementById('scroll-top-btn');
+            if (!btn) return;
+            const shouldShow = appConfig.showScrollTopButton && window.scrollY > 120;
+            btn.classList.toggle('show', shouldShow);
+        }
+
+        function openSettings() { 
+            document.getElementById('settings-overlay').style.display = 'flex';
+        }
+
+        function closeSettings() { 
+            document.getElementById('settings-overlay').style.display = 'none';
+            document.getElementById('reminder-info-modal').style.display = 'none';
+        }
 
         function showSection(id) {
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -932,18 +1279,19 @@
             document.getElementById('dl-en').style.display = (lang === 'en') ? 'flex' : 'none';
             document.getElementById('dl-hi').style.display = (lang === 'hi') ? 'flex' : 'none';
             document.getElementById('dl-ta').style.display = (lang === 'ta') ? 'flex' : 'none';
-            document.getElementById('dl-' + lang).innerText = data.labels.dl;
-            document.getElementById('dl-offline').innerText = data.labels.offlineDl;
 
             document.getElementById('bulk-instr').innerHTML = data.labels.bulkInstr;
             document.getElementById('reset-btn-text').innerText = data.labels.reset;
             document.getElementById('prayer-list-content').innerHTML = data.prayers.map((p, i) => `<li class="prayer-item"><b>${i+1}.</b> ${p}</li>`).join('');
             
-            // Settings Translations
             document.getElementById('s-title').innerText = data.labels.sTitle;
             document.getElementById('s-theme').innerText = data.labels.sTheme;
             document.getElementById('s-nav').innerText = data.labels.sNav;
             document.getElementById('s-player').innerText = data.labels.sPlayer;
+            document.getElementById('s-notify').innerText = data.labels.sNotify;
+            document.getElementById('s-today-highlight').innerText = data.labels.sTodayHighlight;
+            document.getElementById('s-scroll-top').innerText = data.labels.sScrollTop;
+            document.getElementById('s-mark-till-here').innerText = data.labels.sMarkTillHere;
             document.getElementById('s-done').innerText = data.labels.sDone;
 
             renderGrid();
@@ -976,9 +1324,27 @@
             document.getElementById('modal-overlay').style.display = 'flex';
         }
 
+        function openResetAfterModal(id, event) {
+            event.stopPropagation();
+            pendingAction = { type: 'resetAfter', id: id };
+            const data = planData[currentLang];
+            document.getElementById('modal-title').innerText = data.labels.modalHeadResetAfter;
+            document.getElementById('modal-text').innerText = data.labels.modalTextResetAfter.replace('{n}', id);
+            document.getElementById('modal-confirm-btn').innerText = data.labels.confirmReset;
+            document.getElementById('modal-confirm-btn').classList.remove('m-btn-danger');
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
         function closeModal() {
             document.getElementById('modal-overlay').style.display = 'none';
             pendingAction = null;
+        }
+
+        function resetProgressAfter(day) {
+            for (let i = day + 1; i <= 365; i++) {
+                localStorage.removeItem('ede_d_' + i);
+            }
+            renderGrid();
         }
 
         document.getElementById('modal-confirm-btn').onclick = () => {
@@ -992,11 +1358,21 @@
                 for (let i = 1; i <= 365; i++) {
                     localStorage.removeItem('ede_d_' + i);
                 }
+            } else if (pendingAction.type === 'resetAfter') {
+                resetProgressAfter(pendingAction.id);
             }
             
             renderGrid();
             closeModal();
         };
+
+        function getDayOfYear() {
+            const now = new Date();
+            const start = new Date(now.getFullYear(), 0, 0);
+            const diff = now - start;
+            const oneDay = 1000 * 60 * 60 * 24;
+            return Math.floor(diff / oneDay);
+        }
 
         function renderGrid() {
             const grid = document.getElementById('day-grid');
@@ -1016,6 +1392,7 @@
             missedDaysList = [];
             playerNextDayToRead = null;
 
+            const todayDayNumber = getDayOfYear();
             const fragment = document.createDocumentFragment();
 
             for (let i = 1; i <= 365; i++) {
@@ -1027,16 +1404,25 @@
                 }
 
                 let reading = getReading(i, data.idx);
+                const isEdeToday = (i === todayDayNumber && appConfig.todayHighlight);
+                let todayClass = isEdeToday ? ' today-highlight' : '';
+                let todayLabel = isEdeToday ? `<div class="today-read-label">Today's Read EDE</div>` : '';
+                let resetButton = '';
+                if (checked && i < maxCheckedDay && appConfig.showMarkTillHere) {
+                    resetButton = `<button class="reset-to-btn" onclick="openResetAfterModal(${i}, event)">${data.labels.markTillHere}</button>`;
+                }
                 let d = document.createElement('div');
                 d.id = 'day-card-' + i; 
-                d.className = 'day-box' + (checked ? ' checked' : '');
+                d.className = 'day-box' + (checked ? ' checked' : '') + todayClass;
                 d.innerHTML = `
                     <div style="width:100%">
                         <div class="day-label">${data.labels.day}</div>
                         <div class="day-num">${i}</div>
                     </div>
                     <div class="day-reading">${reading}</div>
+                    ${todayLabel}
                     <button class="bulk-btn" onclick="openBulkModal(${i}, event)">${data.labels.bulk}</button>
+                    ${resetButton}
                 `;
                 d.onclick = () => toggleDay(i);
                 fragment.appendChild(d);
@@ -1054,11 +1440,9 @@
             const data = planData[currentLang];
 
             if (playerNextDayToRead === null) {
-                // If complete or completely hidden by CSS
                 player.style.display = 'none';
                 return;
             } else {
-                // Keep inline style flex, CSS !important will hide if immersive mode active
                 player.style.display = 'flex';
             }
 
@@ -1118,7 +1502,6 @@
         }
 
         function downloadOfflineApp() {
-            // Reconstruct the full HTML, which captures the current settings gracefully
             const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
             const blob = new Blob([htmlContent], { type: 'text/html' });
             const url = URL.createObjectURL(blob);
@@ -1132,8 +1515,10 @@
             URL.revokeObjectURL(url);
         }
 
-        // Initialize App
-        window.onload = initApp;
+        document.addEventListener('DOMContentLoaded', () => {
+            requestAnimationFrame(initApp);
+        });
+
     </script>
 </body>
-</html>
+</html>`
